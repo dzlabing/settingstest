@@ -17,6 +17,7 @@ package at.zlabinger.settingstest
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -126,6 +127,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun render() {
         val sb = StringBuilder()
+        appendDeviceHeader(sb)
+
         val telephonyManager = getSystemService(TELEPHONY_SERVICE) as TelephonyManager
         val subscriptionManager = getSystemService(SubscriptionManager::class.java)
 
@@ -154,6 +157,25 @@ class MainActivity : AppCompatActivity() {
         }
 
         output.text = sb.toString()
+    }
+
+    /**
+     * Top line identifying the handset. Build.MODEL is the marketing name on most recent devices
+     * (e.g. "motorola edge 70"); manufacturer/brand/device are added so the exact model can be
+     * looked up on sites like GSMArena. No permission is needed for any of these.
+     */
+    private fun appendDeviceHeader(sb: StringBuilder) {
+        val mfr = Build.MANUFACTURER ?: ""
+        val model = Build.MODEL ?: ""
+        val name = when {
+            mfr.isBlank() -> model
+            model.startsWith(mfr, ignoreCase = true) -> model   // avoid "motorola motorola edge 70"
+            else -> "$mfr $model"
+        }
+        sb.append("Device: ").append(name.ifBlank { "unknown" }).append('\n')
+        sb.append("  brand=${Build.BRAND}  device=${Build.DEVICE}\n")
+        sb.append("  Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})\n")
+        sb.append('\n')
     }
 
     /** One SIM: heading with the slot, a few details, then its emergency numbers. */

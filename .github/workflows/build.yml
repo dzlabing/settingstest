@@ -32,6 +32,11 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          # The action's default package set includes the obsolete 'tools' package, which Google
+          # removed from the SDK repo (-> "Failed to find package 'tools'"). Install only
+          # platform-tools; AGP downloads the required platform/build-tools at build time.
+          packages: platform-tools
 
       - name: Generate ephemeral signing key
         # New key + random password per run — nothing is persisted, no secret needed.

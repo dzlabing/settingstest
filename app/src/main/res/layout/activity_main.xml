@@ -3,6 +3,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
+    android:background="#FFFFFF"
     android:fitsSystemWindows="true">
 
     <ScrollView
@@ -20,6 +21,7 @@
             android:paddingBottom="16dp"
             android:fontFamily="monospace"
             android:textSize="14sp"
+            android:textColor="#000000"
             android:textIsSelectable="true"
             tools:ignore="SelectableText"
             xmlns:tools="http://schemas.android.com/tools" />
