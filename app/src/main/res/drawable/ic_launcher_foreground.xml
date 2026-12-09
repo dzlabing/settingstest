@@ -1,0 +1,48 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Handset / receiver resting on top (arched bar with rounded ear & mouth pieces). -->
+    <path
+        android:pathData="M28,43 C29,31 40,28 54,28 C68,28 79,31 80,43"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="7"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000" />
+
+    <!-- Phone base platform. -->
+    <path
+        android:pathData="M39,58 L69,58 A9,9 0 0 1 78,67 L78,81 A9,9 0 0 1 69,90 L39,90 A9,9 0 0 1 30,81 L30,67 A9,9 0 0 1 39,58 Z"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="3"
+        android:fillColor="#00000000" />
+
+    <!-- Rotary dial outer ring. -->
+    <path
+        android:pathData="M54,57 a15,15 0 1,0 0,30 a15,15 0 1,0 0,-30 Z"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="3"
+        android:fillColor="#00000000" />
+
+    <!-- Dial centre hub. -->
+    <path
+        android:pathData="M54,68 a4,4 0 1,0 0,8 a4,4 0 1,0 0,-8 Z"
+        android:fillColor="#FFFFFF" />
+
+    <!-- Ten finger holes around the dial. -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M52.2,61 a1.8,1.8 0 1,0 3.6,0 a1.8,1.8 0 1,0 -3.6,0
+            M58.67,63.1 a1.8,1.8 0 1,0 3.6,0 a1.8,1.8 0 1,0 -3.6,0
+            M62.66,68.6 a1.8,1.8 0 1,0 3.6,0 a1.8,1.8 0 1,0 -3.6,0
+            M62.66,75.4 a1.8,1.8 0 1,0 3.6,0 a1.8,1.8 0 1,0 -3.6,0
+            M58.67,80.9 a1.8,1.8 0 1,0 3.6,0 a1.8,1.8 0 1,0 -3.6,0
+            M52.2,83 a1.8,1.8 0 1,0 3.6,0 a1.8,1.8 0 1,0 -3.6,0
+            M45.73,80.9 a1.8,1.8 0 1,0 3.6,0 a1.8,1.8 0 1,0 -3.6,0
+            M41.74,75.4 a1.8,1.8 0 1,0 3.6,0 a1.8,1.8 0 1,0 -3.6,0
+            M41.74,68.6 a1.8,1.8 0 1,0 3.6,0 a1.8,1.8 0 1,0 -3.6,0
+            M45.73,63.1 a1.8,1.8 0 1,0 3.6,0 a1.8,1.8 0 1,0 -3.6,0" />
+
+</vector>

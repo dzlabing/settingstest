@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">SIM / Emergency Config Info</string>
+    <string name="exit">Exit</string>
+    <string name="info">Info</string>
+    <string name="permission_title">Phone permission required</string>
+    <string name="permission_message">This app needs the Phone (READ_PHONE_STATE) permission to read SIM information and the stored emergency numbers. Without it, nothing can be shown.</string>
+    <string name="ok">OK</string>
+    <string name="author">Dietmar Zlabinger</string>
+
+    <string name="info_title">About</string>
+    <!-- Factual description of how the app works and what it shows (kept in sync with README.md). -->
+    <string name="info_body">A minimal, single-screen app that displays the SIM subscriptions and the emergency-number configuration stored on the phone. It reads only local telephony state and makes no network connections.\n\nOn launch it requests the Phone (READ_PHONE_STATE) permission; if denied, it cannot show anything. It reads the active SIM subscriptions via SubscriptionManager and the emergency-number list via TelephonyManager.getEmergencyNumberList(). All data is re-read once per second while in the foreground.\n\nFor each SIM slot it shows the slot index, stored carrier name, MCC-MNC, subscription ID, display name and country ISO, followed by the emergency numbers for that subscription. For each number it shows the service categories (POLICE, AMBULANCE, FIRE, MARINE_GUARD, MOUNTAIN_RESCUE, MIEC, AIEC), the sources it is reported from (SIM, Net, DB, Modem, Def; merged across all sources, with src? for an unrecognized source) and any service URNs.</string>
+    <!-- Apache 2.0 short notice (overlay). -->
+    <string name="license_notice">Copyright 2026 Dietmar Zlabinger\n\nLicensed under the Apache License, Version 2.0 (the \"License\"); you may not use this file except in compliance with the License. You may obtain a copy of the License at\n\n    http://www.apache.org/licenses/LICENSE-2.0\n\nUnless required by applicable law or agreed to in writing, software distributed under the License is distributed on an \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the License for the specific language governing permissions and limitations under the License.</string>
+</resources>

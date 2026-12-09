@@ -1,0 +1,6 @@
+# Never commit the real signing secrets.
+release.keystore
+release.properties
+debug.keystore
+debug.properties
+*.jks

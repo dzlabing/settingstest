@@ -1,0 +1,91 @@
+name: Build & Release APK
+
+# Builds the app on every push, and on a tag push (v*) also publishes a GitHub
+# Release with the signed APK attached.
+#
+# Signing: a FRESH keystore with random passwords is generated inside each run
+# (see the "Generate ephemeral signing key" step), so there is no signing secret
+# to store anywhere. Trade-off: because every build is signed with a different
+# key, released APKs cannot be upgraded in place — install a new version only
+# after uninstalling the previous one.
+on:
+  push:
+    branches: [ "**" ]
+    tags: [ "v*" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0          # full history + tags so the Gradle git-describe version works
+
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'      # the app targets Java 17 bytecode; JDK 21 runs AGP 8.13
+          distribution: 'temurin'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Generate ephemeral signing key
+        # New key + random password per run — nothing is persisted, no secret needed.
+        run: |
+          mkdir -p signing
+          PW=$(openssl rand -hex 24)
+          keytool -genkeypair -v \
+            -keystore signing/release.keystore \
+            -alias settingstest \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass "$PW" -keypass "$PW" \
+            -dname "CN=settings-test (ephemeral CI key), O=Dietmar Zlabinger, C=AT"
+          {
+            echo "keyAlias=settingstest"
+            echo "keyPassword=$PW"
+            echo "storePassword=$PW"
+          } > signing/release.properties
+
+      - name: Build signed release APK
+        run: |
+          chmod +x ./gradlew
+          ./gradlew :app:assembleRelease --no-daemon
+
+      - name: Name the APK after the version
+        id: apk
+        run: |
+          VERSION=$(git describe --tags --always --dirty 2>/dev/null || echo 0.0.0)
+          VERSION=${VERSION#v}
+          OUT="settings-test-${VERSION}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$OUT"
+          echo "path=$OUT" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: ${{ steps.apk.outputs.path }}
+          retention-days: 90
+
+  release:
+    runs-on: ubuntu-latest
+    needs: build
+    if: github.ref_type == 'tag'
+    permissions:
+      contents: write          # required to create the GitHub Release
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+          path: release-assets
+
+      - name: List assets
+        run: find release-assets -type f | sort
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: release-assets/*.apk
+          token: ${{ secrets.GITHUB_TOKEN }}

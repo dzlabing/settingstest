@@ -1,0 +1,5 @@
+# Copy this file to "release.properties" (same folder) and fill in your real values.
+# release.properties is git-ignored and must NOT be committed.
+keyAlias=settingstest
+keyPassword=CHANGE_ME
+storePassword=CHANGE_ME

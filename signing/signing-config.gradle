@@ -1,0 +1,25 @@
+// Release signing, cloned from open-rmbt-android's signing/signing-config.gradle.
+//
+// Secrets live OUTSIDE this file and OUTSIDE version control (see signing/.gitignore):
+//   signing/release.keystore    - the keystore (created with keytool, see signing/README.txt)
+//   signing/release.properties  - keyAlias / keyPassword / storePassword
+//
+// The block is guarded: when those files are absent the signingConfig is simply left unset, so
+// debug builds (and an unsigned assembleRelease) still configure and run. Provide the files to get
+// a signed release.
+android {
+    signingConfigs {
+        release {
+            def propsFile = file("$project.rootDir/signing/release.properties")
+            def keystoreFile = file("$project.rootDir/signing/release.keystore")
+            if (propsFile.exists() && keystoreFile.exists()) {
+                def props = new Properties()
+                propsFile.withInputStream { props.load(it) }
+                keyAlias props['keyAlias']
+                keyPassword props['keyPassword']
+                storePassword props['storePassword']
+                storeFile keystoreFile
+            }
+        }
+    }
+}
