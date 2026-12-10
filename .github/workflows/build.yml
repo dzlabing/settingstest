@@ -38,6 +38,11 @@ jobs:
           # platform-tools; AGP downloads the required platform/build-tools at build time.
           packages: platform-tools
 
+      - name: Set up Gradle (with dependency cache)
+        # Caches ~/.gradle across runs so repeat builds don't re-download every dependency from
+        # Maven Central — the main cause of the HTTP 429 "Too Many Requests" rate-limiting.
+        uses: gradle/actions/setup-gradle@v4
+
       - name: Generate ephemeral signing key
         # New key + random password per run — nothing is persisted, no secret needed.
         run: |
@@ -56,9 +61,17 @@ jobs:
           } > signing/release.properties
 
       - name: Build signed release APK
-        run: |
-          chmod +x ./gradlew
-          ./gradlew :app:assembleRelease --no-daemon
+        # Retry on transient Maven Central rate-limiting (HTTP 429): already-downloaded artifacts are
+        # cached in ~/.gradle within the job, so each attempt re-requests only what previously failed.
+        uses: nick-fields/retry@v3
+        with:
+          timeout_minutes: 20
+          max_attempts: 4
+          retry_wait_seconds: 45
+          shell: bash
+          command: |
+            chmod +x ./gradlew
+            ./gradlew :app:assembleRelease --no-daemon
 
       - name: Name the APK after the version
         id: apk
