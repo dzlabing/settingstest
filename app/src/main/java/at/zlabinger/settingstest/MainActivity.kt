@@ -116,6 +116,7 @@ class MainActivity : AppCompatActivity() {
             append(getString(R.string.app_name)).append("  v").append(BuildConfig.VERSION_NAME).append('\n')
             append("Author: ").append(getString(R.string.author)).append("\n\n")
             append(getString(R.string.info_body)).append("\n\n")
+            append(getString(R.string.legend_table)).append("\n\n")
             append(getString(R.string.license_notice))
         }
         AlertDialog.Builder(this)
@@ -168,10 +169,11 @@ class MainActivity : AppCompatActivity() {
         output.text = sb.toString()
     }
 
-    /** Last-refresh timestamp, re-stamped on every cyclic update (once per second). */
+    /** Last-refresh timestamp (re-stamped every second) and the full app version (git-describe string). */
     private fun appendUpdatedFooter(sb: StringBuilder) {
         sb.append('\n')
         sb.append("Updated: ").append(timestampFormat.format(Date())).append('\n')
+        sb.append("Version: ").append(BuildConfig.VERSION_NAME).append('\n')
     }
 
     /** Copies the on-screen text plus the app version and project link to the clipboard. */
@@ -180,7 +182,9 @@ class MainActivity : AppCompatActivity() {
             append(output.text)
             append('\n')
             append(getString(R.string.app_name)).append("  v").append(BuildConfig.VERSION_NAME).append('\n')
-            append(getString(R.string.github_url))
+            append(getString(R.string.github_url)).append('\n')
+            append('\n')
+            append(getString(R.string.legend_short))
         }
         val clipboard = getSystemService(ClipboardManager::class.java)
         clipboard?.setPrimaryClip(ClipData.newPlainText(getString(R.string.app_name), text))
@@ -222,20 +226,70 @@ class MainActivity : AppCompatActivity() {
             sb.append("  (none)\n")
             return
         }
-        // The OS reports the SAME number once per source (SIM, Net, DB, Modem, Def). Group by number
-        // and union every source/category/URN bit across those entries so nothing is dropped.
-        // toSortedMap() orders the numbers ascending by dial string (112, 122, 129899, 133, ...).
-        numbers.groupBy { it.number }.toSortedMap().forEach { (number, group) ->
+        // ONE line per number (ascending by dial string: 112, 122, 129899, 133, ...). A number can be
+        // present for several reasons; each reason is a source tag, suffixed with "-<ISO>" when that
+        // record is country-wide (wildcard MNC) rather than specific to this SIM's carrier. Categories
+        // and URNs are unioned across all of the number's records. Example:
+        //   999  DB, src?-AT   =  a carrier-specific DB entry PLUS a country-wide AT entry.
+        numbers.groupBy { it.number }.toSortedMap().forEach { (number, byNumber) ->
             sb.append("  $number")
-            val categories = describeCategories(group)
+
+            val categories = describeCategories(byNumber)
             if (categories.isNotEmpty()) sb.append("  [$categories]")
-            val sources = describeSources(group)
-            sb.append("  ($sources)")
+
+            val reasons = byNumber.groupBy { scopeKey(it) }
+                .toList()
+                .sortedBy { (key, _) -> scopeRank(key) }   // carrier-specific before country-wide
+                .map { (_, scopeGroup) -> describeReason(scopeGroup) }
+            sb.append("  ").append(reasons.joinToString(", "))
+
             // Service URNs / SIP-style identifiers, e.g. "urn:service:sos.ambulance".
-            val urns = group.flatMap { it.emergencyUrns }.distinct()
+            val urns = byNumber.flatMap { it.emergencyUrns }.distinct()
             if (urns.isNotEmpty()) sb.append("  {${urns.joinToString(", ")}}")
             sb.append('\n')
         }
+    }
+
+    /** Scope identity of one entry: declared country ISO + mobile-network code (either may be blank). */
+    private fun scopeKey(e: EmergencyNumber): Pair<String, String> =
+        (e.countryIso ?: "").trim().lowercase() to (e.mnc ?: "").trim().uppercase()
+
+    /** Sort rank so a specific carrier scope prints before a country-wide / global one. */
+    private fun scopeRank(key: Pair<String, String>): Int {
+        val mnc = key.second
+        return when {
+            mnc.isEmpty() -> 2          // no scope at all (e.g. a plain network/SIM 112)
+            mnc == "FFF" -> 1           // wildcard MNC: applies to every network in the country
+            else -> 0                   // a specific carrier
+        }
+    }
+
+    /**
+     * One reason a number is present: the source tag(s) for this scope, suffixed with the country ISO
+     * when the record is country-wide (wildcard MNC "FFF", or an MNC-less country entry) rather than
+     * specific to this SIM's carrier, then "/<routing>" (how the OS routes a call to it). A carrier-
+     * specific or unscoped record shows the source tag alone before the routing.
+     * Examples: "DB/emg" (carrier DB entry, emergency-routed), "src?-AT/unk" (country-wide, no source,
+     * unknown routing), "Net/unk".
+     */
+    private fun describeReason(scopeGroup: List<EmergencyNumber>): String {
+        val src = describeSources(scopeGroup)
+        val e = scopeGroup.first()
+        val iso = (e.countryIso ?: "").trim().uppercase()
+        val mnc = (e.mnc ?: "").trim().uppercase()
+        val countryWide = iso.isNotEmpty() && (mnc.isEmpty() || mnc == "FFF")
+        val base = if (countryWide) "$src-$iso" else src
+        // Only annotate routing when it carries information: UNKNOWN is the uninformative default and is
+        // omitted, so "/emg" or "/norm" stand out instead of being drowned in "/unk" on every line.
+        val routing = scopeGroup.mapNotNull { routingTag(it.emergencyCallRouting) }.distinct()
+        return if (routing.isEmpty()) base else "$base/${routing.joinToString("|")}"
+    }
+
+    /** How the OS routes a call to this number; null for UNKNOWN (the uninformative default, not shown). */
+    private fun routingTag(routing: Int): String? = when (routing) {
+        EmergencyNumber.EMERGENCY_CALL_ROUTING_EMERGENCY -> "emg"
+        EmergencyNumber.EMERGENCY_CALL_ROUTING_NORMAL -> "norm"
+        else -> null   // EMERGENCY_CALL_ROUTING_UNKNOWN
     }
 
     /** Stored carrier name, falling back to the display name when blank (e.g. in airplane mode). */

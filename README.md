@@ -1,5 +1,5 @@
-SIM / Emergency Config Info
-===========================
+SIM/Emergency Config Info
+=========================
 
 A minimal, single-screen Android app that displays the SIM subscriptions and the
 emergency-number configuration stored on the phone. It reads only local telephony

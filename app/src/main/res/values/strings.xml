@@ -1,10 +1,15 @@
 <resources>
-    <string name="app_name">SIM / Emergency Config Info</string>
+    <string name="app_name">SIM/Emergency Config Info</string>
     <string name="exit">Exit</string>
     <string name="info">Info</string>
     <string name="copy">Copy</string>
     <string name="copied">Copied to clipboard</string>
     <string name="github_url">https://github.com/dzlabing/settings-test</string>
+
+    <!-- Compact one-line key appended to copied text so a recipient can read the notation. -->
+    <string name="legend_short">Legend: number [categories] src[-country][/routing] — src: SIM Net DB Modem Def (src?=none); routing shown only if emg/norm</string>
+    <!-- Full key shown in the Info dialog (has room for a laid-out table). -->
+    <string name="legend_table">Notation:  number  [categories]  src[-country][/routing]\n\nSources (src):\n   SIM     stored on the SIM / eSIM (EF_ECC)\n   Net     provided by the serving network\n   DB      vendor / OEM emergency-number database\n   Modem   modem configuration\n   Def     Android built-in defaults (e.g. 112, 911)\n   src?    no source reported by the OS\n\nScope:\n   -XX     country-wide (e.g. -AT = any network in AT)\n   (none)  specific to this SIM\'s carrier (MCC-MNC)\n\nRouting (shown only when not \"unknown\"):\n   /emg    routed as an emergency call\n   /norm   routed as a normal call</string>
     <string name="permission_title">Phone permission required</string>
     <string name="permission_message">This app needs the Phone (READ_PHONE_STATE) permission to read SIM information and the stored emergency numbers. Without it, nothing can be shown.</string>
     <string name="ok">OK</string>
