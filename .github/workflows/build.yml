@@ -69,9 +69,11 @@ jobs:
           max_attempts: 4
           retry_wait_seconds: 45
           shell: bash
+          # Invoke the wrapper via `sh` rather than `chmod +x ./gradlew`: chmod would flip gradlew's
+          # tracked file mode (it is committed 100644), making the working tree dirty and tainting the
+          # `git describe --dirty` version string. `sh gradlew` leaves every tracked file untouched.
           command: |
-            chmod +x ./gradlew
-            ./gradlew :app:assembleRelease --no-daemon
+            sh ./gradlew :app:assembleRelease --no-daemon
 
       - name: Name the APK after the version
         id: apk
