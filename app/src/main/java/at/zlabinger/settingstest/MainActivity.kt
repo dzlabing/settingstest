@@ -16,6 +16,8 @@
 package at.zlabinger.settingstest
 
 import android.Manifest
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -27,9 +29,13 @@ import android.telephony.TelephonyManager
 import android.telephony.emergency.EmergencyNumber
 import android.widget.Button
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /**
  * Minimal, single-screen app: shows per-SIM info (MCC/MNC, stored carrier name) and the emergency
@@ -45,6 +51,9 @@ private const val REFRESH_INTERVAL_MS = 1000L
 class MainActivity : AppCompatActivity() {
 
     private lateinit var output: TextView
+
+    // Timestamp appended after every cyclic refresh, e.g. "Updated: 2026-12-14 09:41:07".
+    private val timestampFormat = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)
 
     // Re-reads and re-renders all data once per second while the screen is in the foreground.
     private val handler = Handler(Looper.getMainLooper())
@@ -69,6 +78,7 @@ class MainActivity : AppCompatActivity() {
         output = findViewById(R.id.output)
         findViewById<Button>(R.id.exitButton).setOnClickListener { finishAffinity() }
         findViewById<Button>(R.id.infoButton).setOnClickListener { showInfo() }
+        findViewById<Button>(R.id.copyButton).setOnClickListener { copyToClipboard() }
 
         if (!hasPhonePermission()) {
             requestPermission.launch(Manifest.permission.READ_PHONE_STATE)
@@ -140,23 +150,41 @@ class MainActivity : AppCompatActivity() {
 
         if (subs.isNullOrEmpty()) {
             sb.append("No SIM present.\n")
-            output.text = sb.toString()
-            return
+        } else {
+            val emergencyMap: Map<Int, List<EmergencyNumber>> = try {
+                telephonyManager.emergencyNumberList
+            } catch (e: SecurityException) {
+                emptyMap()
+            }
+
+            // One block per SIM: its info, with that SIM's emergency numbers directly below.
+            subs.forEachIndexed { index, info ->
+                if (index > 0) sb.append('\n')
+                appendSimBlock(sb, info, emergencyMap[info.subscriptionId])
+            }
         }
 
-        val emergencyMap: Map<Int, List<EmergencyNumber>> = try {
-            telephonyManager.emergencyNumberList
-        } catch (e: SecurityException) {
-            emptyMap()
-        }
-
-        // One block per SIM: its info, with that SIM's emergency numbers directly below.
-        subs.forEachIndexed { index, info ->
-            if (index > 0) sb.append('\n')
-            appendSimBlock(sb, info, emergencyMap[info.subscriptionId])
-        }
-
+        appendUpdatedFooter(sb)
         output.text = sb.toString()
+    }
+
+    /** Last-refresh timestamp, re-stamped on every cyclic update (once per second). */
+    private fun appendUpdatedFooter(sb: StringBuilder) {
+        sb.append('\n')
+        sb.append("Updated: ").append(timestampFormat.format(Date())).append('\n')
+    }
+
+    /** Copies the on-screen text plus the app version and project link to the clipboard. */
+    private fun copyToClipboard() {
+        val text = buildString {
+            append(output.text)
+            append('\n')
+            append(getString(R.string.app_name)).append("  v").append(BuildConfig.VERSION_NAME).append('\n')
+            append(getString(R.string.github_url))
+        }
+        val clipboard = getSystemService(ClipboardManager::class.java)
+        clipboard?.setPrimaryClip(ClipData.newPlainText(getString(R.string.app_name), text))
+        Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show()
     }
 
     /**

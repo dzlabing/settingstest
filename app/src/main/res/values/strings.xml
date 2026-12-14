@@ -2,6 +2,9 @@
     <string name="app_name">SIM / Emergency Config Info</string>
     <string name="exit">Exit</string>
     <string name="info">Info</string>
+    <string name="copy">Copy</string>
+    <string name="copied">Copied to clipboard</string>
+    <string name="github_url">https://github.com/dzlabing/settings-test</string>
     <string name="permission_title">Phone permission required</string>
     <string name="permission_message">This app needs the Phone (READ_PHONE_STATE) permission to read SIM information and the stored emergency numbers. Without it, nothing can be shown.</string>
     <string name="ok">OK</string>
