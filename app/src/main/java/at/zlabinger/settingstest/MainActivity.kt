@@ -176,12 +176,12 @@ class MainActivity : AppCompatActivity() {
         sb.append("Version: ").append(BuildConfig.VERSION_NAME).append('\n')
     }
 
-    /** Copies the on-screen text plus the app version and project link to the clipboard. */
+    /** Copies the on-screen text (which already carries the version) plus the project link and legend. */
     private fun copyToClipboard() {
         val text = buildString {
-            append(output.text)
+            append(output.text)   // ends with the "Updated:" / "Version:" footer
             append('\n')
-            append(getString(R.string.app_name)).append("  v").append(BuildConfig.VERSION_NAME).append('\n')
+            append(getString(R.string.app_name)).append('\n')
             append(getString(R.string.github_url)).append('\n')
             append('\n')
             append(getString(R.string.legend_short))
