@@ -1,0 +1,1 @@
+Inspect each SIM's stored emergency numbers and configuration, fully offline

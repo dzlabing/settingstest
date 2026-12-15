@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Needed for SubscriptionManager (SIM list), emergency-number list, and (where permitted) IMEI/IMSI. -->
+    <!-- Needed for SubscriptionManager (SIM list) and the emergency-number list. -->
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
 
     <!-- The app is useless without telephony, but don't hard-block install on non-phone devices. -->

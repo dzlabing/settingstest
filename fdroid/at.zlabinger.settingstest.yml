@@ -1,0 +1,45 @@
+# F-Droid build recipe for SIM/Emergency Config Info.
+#
+# This file is NOT used by the app build. To get the app into F-Droid, copy it to
+#   fdroiddata/metadata/at.zlabinger.settingstest.yml
+# in a merge request against https://gitlab.com/fdroid/fdroiddata , then run
+#   fdroid lint at.zlabinger.settingstest
+#   fdroid build at.zlabinger.settingstest
+# to verify locally.
+#
+# The app is signed by F-Droid, not by this project: app/build.gradle only applies a
+# signingConfig when signing/release.keystore + release.properties exist (they are
+# git-ignored and absent in a clean checkout), so `gradle assembleRelease` here
+# produces an UNSIGNED release APK, which is exactly what F-Droid expects.
+#
+# Versioning is derived from git during the build:
+#   versionName = `git describe --tags` with the leading "v" stripped  (e.g. 1.3.2)
+#   versionCode = `git rev-list --count HEAD`                          (e.g. 8)
+# F-Droid checks out the tag with full history and .git present, so both resolve.
+# Each release tag therefore maps to a unique, increasing versionCode:
+#   v1.0.0 -> 1   v1.1.0 -> 2   v1.2.0 -> 4
+#   v1.3.0 -> 6   v1.3.1 -> 7   v1.3.2 -> 8
+
+Categories:
+  - Phone & SMS
+  - System
+License: Apache-2.0
+AuthorName: Dietmar Zlabinger
+SourceCode: https://github.com/dzlabing/settingstest
+IssueTracker: https://github.com/dzlabing/settingstest/issues
+
+RepoType: git
+Repo: https://github.com/dzlabing/settingstest.git
+
+Builds:
+  - versionName: 1.3.2
+    versionCode: 8
+    commit: v1.3.2
+    subdir: app
+    gradle:
+      - yes
+
+AutoUpdateMode: Version v%v
+UpdateCheckMode: Tags
+CurrentVersion: 1.3.2
+CurrentVersionCode: 8

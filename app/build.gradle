@@ -5,41 +5,39 @@ apply from: "$rootDir/signing/signing-config.gradle"
 // Version is derived from the git tag, mirroring clientRust/build.rs in the open-rmbt-client-cli repo
 // (`git describe --tags --always --dirty`). When there is no tag / no git repo, fall back to the clear
 // dummy "0.0.0" rather than inventing a number.
-def gitVersionName = {
+//
+// Gradle 9 removed Project.exec(); the configuration-time replacement is providers.exec, whose
+// ExecOutput is evaluated eagerly here via .result/.standardOutput so the version is a plain value.
+def gitOutput = { List<String> argv ->
     try {
-        def out = new ByteArrayOutputStream()
-        def r = exec {
-            commandLine 'git', 'describe', '--tags', '--always', '--dirty'
+        def out = providers.exec {
+            commandLine argv
             workingDir = rootDir
-            standardOutput = out
-            errorOutput = new ByteArrayOutputStream()
             ignoreExitValue = true
         }
-        if (r.exitValue == 0) {
-            def v = out.toString().trim()
-            if (v) return v.startsWith('v') ? v.substring(1) : v
+        if (out.result.get().exitValue == 0) {
+            return out.standardOutput.asText.get().trim()
         }
     } catch (ignored) { }
+    return null
+}
+
+def gitVersionName = {
+    def v = gitOutput(['git', 'describe', '--tags', '--always', '--dirty'])
+    if (v) return v.startsWith('v') ? v.substring(1) : v
     return '0.0.0'
 }()
 
 // versionCode must be a positive, monotonic integer; use the commit count (1 when there is no git
 // history, since Android rejects versionCode 0).
 def gitVersionCode = {
-    try {
-        def out = new ByteArrayOutputStream()
-        def r = exec {
-            commandLine 'git', 'rev-list', '--count', 'HEAD'
-            workingDir = rootDir
-            standardOutput = out
-            errorOutput = new ByteArrayOutputStream()
-            ignoreExitValue = true
-        }
-        if (r.exitValue == 0) {
-            def c = out.toString().trim().toInteger()
-            if (c > 0) return c
-        }
-    } catch (ignored) { }
+    def c = gitOutput(['git', 'rev-list', '--count', 'HEAD'])
+    if (c) {
+        try {
+            def n = c.toInteger()
+            if (n > 0) return n
+        } catch (ignored) { }
+    }
     return 1
 }()
 

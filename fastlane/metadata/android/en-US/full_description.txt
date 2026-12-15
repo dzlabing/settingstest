@@ -1,0 +1,30 @@
+A minimal, single-screen app that shows the SIM subscriptions and the
+emergency-number configuration stored on the phone. It reads only local
+telephony state and makes no network connections (the app has no INTERNET
+permission).
+
+On launch it requests the Phone (READ_PHONE_STATE) permission; without it,
+nothing can be shown. It then reads the active SIM subscriptions via
+SubscriptionManager and the emergency-number list via
+TelephonyManager.getEmergencyNumberList(), re-reading once per second while
+in the foreground.
+
+For each SIM slot it shows the slot index, stored carrier name, MCC-MNC,
+subscription ID, display name and country ISO, followed by the emergency
+numbers for that subscription. For each number it shows:
+
+* the service categories (POLICE, AMBULANCE, FIRE, MARINE_GUARD,
+  MOUNTAIN_RESCUE, MIEC, AIEC);
+* the source(s) it is reported from — SIM (stored on the SIM/eSIM, EF_ECC),
+  Net (serving network), DB (vendor/OEM database), Modem (modem config),
+  Def (Android built-in defaults), or src? when the OS reports no source;
+* whether a record is country-wide (suffixed with the country ISO, e.g. -AT)
+  rather than specific to the SIM's carrier;
+* the call routing, shown only when it is "emergency" or "normal";
+* any service URNs (e.g. urn:service:sos.ambulance).
+
+A Copy button puts the full report (with the version and project link) on the
+clipboard, and an Info screen explains the notation.
+
+This is a diagnostic/inspection tool. It never places calls and never changes
+any configuration.
