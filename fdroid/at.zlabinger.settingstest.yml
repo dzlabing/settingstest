@@ -45,7 +45,13 @@ Builds:
     gradle:
       - yes
 
-AutoUpdateMode: Version v%v
-UpdateCheckMode: Tags
+# Update checking is MANUAL (None). F-Droid's Tags/Version auto-update statically greps the
+# source at each tag for a versionName/versionCode literal; this project derives both from git
+# at build time (see app/build.gradle: `versionCode gitVersionCode`), so fdroid's parser finds
+# no version and `fdroid checkupdates` fails with "Couldn't find any version information".
+# Each new release is therefore added by hand: append a Builds entry (the versionCode mapping is
+# documented above) and bump CurrentVersion / CurrentVersionCode, in a new fdroiddata MR.
+AutoUpdateMode: None
+UpdateCheckMode: None
 CurrentVersion: 1.4.2
 CurrentVersionCode: 11
