@@ -4,7 +4,7 @@
     <string name="info">Info</string>
     <string name="copy">Copy</string>
     <string name="copied">Copied to clipboard</string>
-    <string name="github_url">https://github.com/dzlabing/settings-test</string>
+    <string name="github_url">https://github.com/dzlabing/settingstest</string>
 
     <!-- Compact one-line key appended to copied text so a recipient can read the notation. -->
     <string name="legend_short">Legend: number [categories] src[-country][/routing] — src: SIM Net DB Modem Def (src?=none); routing shown only if emg/norm</string>
