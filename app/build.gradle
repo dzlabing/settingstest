@@ -3,8 +3,10 @@ apply plugin: 'org.jetbrains.kotlin.android'
 apply from: "$rootDir/signing/signing-config.gradle"
 
 // Version is derived from the git tag, mirroring clientRust/build.rs in the open-rmbt-client-cli repo
-// (`git describe --tags --always --dirty`). When there is no tag / no git repo, fall back to the clear
+// (`git describe --tags --always`). When there is no tag / no git repo, fall back to the clear
 // dummy "0.0.0" rather than inventing a number.
+// No --dirty: F-Droid modifies the checkout (removes gradlew/wrapper jar, strips the signing
+// config), which would turn the versionName into e.g. "1.4.2-dirty" and fail its version check.
 //
 // Gradle 9 removed Project.exec(); the configuration-time replacement is providers.exec, whose
 // ExecOutput is evaluated eagerly here via .result/.standardOutput so the version is a plain value.
@@ -23,7 +25,7 @@ def gitOutput = { List<String> argv ->
 }
 
 def gitVersionName = {
-    def v = gitOutput(['git', 'describe', '--tags', '--always', '--dirty'])
+    def v = gitOutput(['git', 'describe', '--tags', '--always'])
     if (v) return v.startsWith('v') ? v.substring(1) : v
     return '0.0.0'
 }()

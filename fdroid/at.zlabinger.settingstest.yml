@@ -18,11 +18,13 @@
 # F-Droid checks out the tag with full history and .git present, so both resolve.
 # Each release tag therefore maps to a unique, increasing versionCode:
 #   v1.0.0 -> 1   v1.1.0 -> 2   v1.2.0 -> 4
-#   v1.3.0 -> 6   v1.3.1 -> 7   v1.3.2 -> 8   v1.4.0 -> 9
+#   v1.3.0 -> 6   v1.3.1 -> 7   v1.3.2 -> 8   v1.4.0 -> 9   v1.4.1 -> 10   v1.4.2 -> 11
 #
-# The build starts at v1.4.0: it is the first tag carrying the AGP 9.1.1 / Gradle 9.3.1
-# toolchain, which is what resolves compileSdk 37 (API 37 -> platform android-37.0) on
-# the F-Droid build server. Earlier tags used AGP 8 and would not build there.
+# The build starts at v1.4.2: it is the first tag whose versionName no longer uses
+# `git describe --dirty`. F-Droid modifies the checkout (scanner removes gradlew/wrapper jar,
+# signing config is stripped), so earlier tags would build as "x.y.z-dirty" and fail the
+# version check. It also carries the AGP 9.1.1 / Gradle 9.3.1 toolchain (from v1.4.0), which
+# resolves compileSdk 37 (API 37 -> platform android-37.0) on the F-Droid build server.
 
 Categories:
   - Phone & SMS
@@ -36,14 +38,14 @@ RepoType: git
 Repo: https://github.com/dzlabing/settingstest.git
 
 Builds:
-  - versionName: 1.4.0
-    versionCode: 9
-    commit: v1.4.0
+  - versionName: 1.4.2
+    versionCode: 11
+    commit: v1.4.2
     subdir: app
     gradle:
       - yes
 
 AutoUpdateMode: Version v%v
 UpdateCheckMode: Tags
-CurrentVersion: 1.4.0
-CurrentVersionCode: 9
+CurrentVersion: 1.4.2
+CurrentVersionCode: 11
