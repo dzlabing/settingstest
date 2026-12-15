@@ -4,3 +4,8 @@ release.properties
 debug.keystore
 debug.properties
 *.jks
+*.keystore
+# base64 / exported copies of a keystore are the key material too
+*.b64
+# junk from a stray `> $null` redirect
+null

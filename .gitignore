@@ -18,3 +18,5 @@ local.properties
 signing/release.keystore
 signing/release.properties
 *.jks
+*.keystore
+*.b64

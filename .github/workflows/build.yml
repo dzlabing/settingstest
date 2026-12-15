@@ -3,11 +3,18 @@ name: Build & Release APK
 # Builds the app on every push, and on a tag push (v*) also publishes a GitHub
 # Release with the signed APK attached.
 #
-# Signing: a FRESH keystore with random passwords is generated inside each run
-# (see the "Generate ephemeral signing key" step), so there is no signing secret
-# to store anywhere. Trade-off: because every build is signed with a different
-# key, released APKs cannot be upgraded in place — install a new version only
-# after uninstalling the previous one.
+# Signing: a STABLE release key is restored from repository secrets, so every build
+# is signed with the same identity and released APKs can be upgraded in place.
+# Required secrets (Settings > Secrets and variables > Actions):
+#   SIGNING_KEYSTORE_B64  base64 of signing/release.keystore
+#   SIGNING_KEY_ALIAS     key alias (e.g. settingstest)
+#   SIGNING_STORE_PASS    keystore password
+#   SIGNING_KEY_PASS      key password
+# The "Restore signing key" step validates all four before building and fails with a
+# clear, secret-free message if any is missing, mis-encoded, or has the wrong password;
+# the "Verify the APK" step then prints the signer certificate so the log shows which
+# key actually signed the build. (Secrets are available here because every trigger is
+# same-repo: branch pushes and tags — never a fork PR.)
 on:
   push:
     branches: [ "**" ]
@@ -27,7 +34,7 @@ jobs:
 
       - uses: actions/setup-java@v4
         with:
-          java-version: '21'      # the app targets Java 17 bytecode; JDK 21 runs AGP 8.13
+          java-version: '21'      # app targets Java 17 bytecode; AGP 9.1.1 needs JDK 17+, JDK 21 is fine
           distribution: 'temurin'
 
       - name: Set up Android SDK
@@ -43,22 +50,88 @@ jobs:
         # Maven Central — the main cause of the HTTP 429 "Too Many Requests" rate-limiting.
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Generate ephemeral signing key
-        # New key + random password per run — nothing is persisted, no secret needed.
+      - name: Restore signing key from secrets
+        env:
+          KEYSTORE_B64: ${{ secrets.SIGNING_KEYSTORE_B64 }}
+          KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          STORE_PASS: ${{ secrets.SIGNING_STORE_PASS }}
+          KEY_PASS: ${{ secrets.SIGNING_KEY_PASS }}
         run: |
+          set -u
+          # GitHub masks secret VALUES in logs automatically; this step additionally never
+          # echoes them. It prints only presence, lengths, byte counts and keytool errors.
+
+          # ---- 1. all four secrets must be present ----
+          missing=0
+          req() {
+            if [ -z "${2:-}" ]; then
+              echo "::error::Secret $1 is missing or empty."
+              missing=1
+            else
+              echo "  $1: present (${#2} chars)"
+            fi
+          }
+          echo "Checking signing secrets:"
+          req SIGNING_KEYSTORE_B64 "${KEYSTORE_B64:-}"
+          req SIGNING_KEY_ALIAS    "${KEY_ALIAS:-}"
+          req SIGNING_STORE_PASS   "${STORE_PASS:-}"
+          req SIGNING_KEY_PASS     "${KEY_PASS:-}"
+          if [ "$missing" -ne 0 ]; then
+            echo "::error::Add the missing secret(s) under Settings > Secrets and variables > Actions, then re-run."
+            exit 1
+          fi
+
+          # ---- 2. decode the keystore (tolerate line-wrapped / whitespace in the base64) ----
           mkdir -p signing
-          PW=$(openssl rand -hex 24)
-          keytool -genkeypair -v \
-            -keystore signing/release.keystore \
-            -alias settingstest \
-            -keyalg RSA -keysize 2048 -validity 10000 \
-            -storepass "$PW" -keypass "$PW" \
-            -dname "CN=settings-test (ephemeral CI key), O=Dietmar Zlabinger, C=AT"
+          printf '%s' "$KEYSTORE_B64" | tr -d '[:space:]' | base64 -d > signing/release.keystore 2>b64.err || true
+          if [ ! -s signing/release.keystore ]; then
+            echo "::error::SIGNING_KEYSTORE_B64 did not decode to a non-empty file. It must be the FULL base64 of signing/release.keystore."
+            [ -s b64.err ] && { echo "base64 said:"; sed 's/^/    /' b64.err; }
+            exit 1
+          fi
+          echo "  decoded keystore: $(wc -c < signing/release.keystore) bytes"
+
+          # ---- 3. write the gradle signing properties ----
           {
-            echo "keyAlias=settingstest"
-            echo "keyPassword=$PW"
-            echo "storePassword=$PW"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASS"
+            echo "storePassword=$STORE_PASS"
           } > signing/release.properties
+
+          # ---- 4. store password + alias must be correct ----
+          if ! keytool -list -keystore signing/release.keystore \
+                 -storepass "$STORE_PASS" -alias "$KEY_ALIAS" >kt.err 2>&1; then
+            echo "::error::Keystore did not open with SIGNING_STORE_PASS, or alias '$KEY_ALIAS' is not present. Check SIGNING_STORE_PASS and SIGNING_KEY_ALIAS."
+            echo "keytool said:"; sed 's/^/    /' kt.err
+            exit 1
+          fi
+
+          # ---- 5. key password must be usable ----
+          # keytool's default format is PKCS12, which has no separate key password (it reuses the
+          # store password), so for PKCS12 the two secrets MUST be equal. For the older JKS format
+          # the distinct key password is verified by touching the private key with -certreq.
+          KS_TYPE=$(keytool -list -keystore signing/release.keystore -storepass "$STORE_PASS" 2>/dev/null \
+                     | sed -n 's/.*[Kk]eystore type:[[:space:]]*//p' | tr -d '\r')
+          echo "  keystore type: ${KS_TYPE:-unknown}"
+          case "$KS_TYPE" in
+            PKCS12|pkcs12)
+              if [ "$STORE_PASS" != "$KEY_PASS" ]; then
+                echo "::error::This is a PKCS12 keystore (keytool's default): the key password must equal the store password, but SIGNING_KEY_PASS differs from SIGNING_STORE_PASS. Set both secrets to the same value."
+                exit 1
+              fi
+              ;;
+            *)
+              if ! keytool -certreq -alias "$KEY_ALIAS" -keystore signing/release.keystore \
+                     -storepass "$STORE_PASS" -keypass "$KEY_PASS" >kt.err 2>&1; then
+                echo "::error::Could not unlock the private key with SIGNING_KEY_PASS (wrong key password?)."
+                echo "keytool said:"; sed 's/^/    /' kt.err
+                exit 1
+              fi
+              ;;
+          esac
+
+          echo "  signing key OK: alias '$KEY_ALIAS', type ${KS_TYPE:-unknown}, passwords valid."
+          rm -f b64.err kt.err
 
       - name: Build signed release APK
         # Retry on transient Maven Central rate-limiting (HTTP 429): already-downloaded artifacts are
@@ -74,6 +147,29 @@ jobs:
           # `git describe --dirty` version string. `sh gradlew` leaves every tracked file untouched.
           command: |
             sh ./gradlew :app:assembleRelease --no-daemon
+
+      - name: Verify the APK is signed with the stable key
+        # Prints the signer certificate so the log confirms which key signed the build.
+        # Compare "Signer #1 certificate SHA-256" against your local keystore
+        #   keytool -list -v -keystore signing/release.keystore
+        # a mismatch means the wrong keystore secret was uploaded.
+        run: |
+          set -u
+          APK=app/build/outputs/apk/release/app-release.apk
+          if [ ! -f "$APK" ]; then
+            echo "::error::$APK not found — the release build did not produce a signed APK (an unsigned APK means the signingConfig was skipped)."
+            ls -R app/build/outputs/apk/release 2>/dev/null || true
+            exit 1
+          fi
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1)
+          if [ -z "$APKSIGNER" ]; then
+            echo "::warning::apksigner not found under \$ANDROID_HOME/build-tools — skipping the signature print."
+            exit 0
+          fi
+          echo "Signer certificate of $APK:"
+          "$APKSIGNER" verify --verbose --print-certs "$APK" \
+            | grep -E "Verified using|Number of signers|Signer #1 certificate (DN|SHA-256)" \
+            | sed 's/^/  /'
 
       - name: Name the APK after the version
         id: apk
